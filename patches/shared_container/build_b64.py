@@ -6,6 +6,7 @@ Output is a private re-signing candidate, not a signed or device-verified releas
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 import plistlib
@@ -139,7 +140,10 @@ def build(source: Path, dylib: Path, expected_dylib_sha: str, destination: Path)
         destination.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(destination, "w") as result:
             for item in original.infolist():
-                result.writestr(item, replacements.get(item.filename, original.read(item.filename)))
+                data = replacements[item.filename] if item.filename in replacements else original.read(item.filename)
+                # zipfile mutates CRC/size fields of the supplied ZipInfo. Do not
+                # mutate the input archive's metadata before read-back validation.
+                result.writestr(copy.copy(item), data)
             item = zipfile.ZipInfo(LIBRARY)
             item.compress_type = zipfile.ZIP_DEFLATED
             item.external_attr = 0o100755 << 16
@@ -150,7 +154,7 @@ def build(source: Path, dylib: Path, expected_dylib_sha: str, destination: Path)
             if checked.testzip() is not None:
                 raise ValueError("Output ZIP CRC failed")
             for name in names:
-                expected = replacements.get(name, original.read(name))
+                expected = replacements[name] if name in replacements else original.read(name)
                 if checked.read(name) != expected:
                     raise ValueError(f"Unexpected output change: {name}")
             if checked.read(LIBRARY) != runtime:

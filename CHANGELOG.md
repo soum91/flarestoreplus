@@ -6,6 +6,7 @@
 - Added deterministic selection/error policy tests and a dynamically loaded Foundation hook/initializer-lifetime smoke test. The macOS/iOS compilation workflow is `shared-container-build.yml`; its result must pass before packaging this runtime.
 - Added a hash-pinned private b63-to-b64 packager. It injects our runtime into the original app, Share, widget and iMessage executables while checking unchanged code/data sections, function addresses, existing libraries, original entitlement blobs and b63 UI runtime. Package and extension version/build become 1.5.3 (64).
 - The app and extensions still require full re-signing with a common provisioned App Group. This cannot grant permissions removed by a signer. No proprietary IPA or signing material is published in this repository.
+- [macOS/iOS CI passed](https://github.com/soum91/flarestoreplus/actions/runs/52872153557): 12 policy checks, 1,000 hook/initializer ownership cycles, runtime compilation and ad-hoc signature verification. All 5 private-input packager tests also passed locally; the integrated 13,825,767-byte IPA passed CRC and binary-preservation checks. Exact hashes and limitations are in `patches/shared_container/VALIDATION.md`.
 - **Not a stable release or device-verified fix:** real Share Sheet/import behavior is unverified. False Update badges and background-refresh completion remain unresolved. The existing stable feed is not changed by these source commits.
 
 ## Unreleased: native checkpointed background-refresh engine - 2026-11-11
