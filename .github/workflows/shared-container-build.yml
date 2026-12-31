@@ -26,6 +26,13 @@ jobs:
             patches/shared_container/FSPSharedContainer.m \
             patches/shared_container/PolicyTests.m -o output/policy-tests
           output/policy-tests
+      - name: Hook loading and initializer ownership smoke test
+        run: |
+          clang -fobjc-arc -fblocks -dynamiclib -framework Foundation -framework Security \
+            patches/shared_container/FSPSharedContainer.m -o output/shared-container-mac.dylib
+          clang -fobjc-arc -framework Foundation patches/shared_container/HookSmokeTests.m \
+            -o output/hook-smoke
+          DYLD_INSERT_LIBRARIES="$PWD/output/shared-container-mac.dylib" output/hook-smoke
       - name: Build arm64 iOS shared-container runtime
         run: |
           SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
