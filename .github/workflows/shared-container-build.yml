@@ -1,0 +1,58 @@
+name: Build original shared-container compatibility patch
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'patches/shared_container/**'
+      - '.github/workflows/shared-container-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  compile:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installed-version release gate
+        run: python3 scripts/check_version_ui.py
+      - name: Shared-container policy tests
+        run: |
+          mkdir -p output
+          clang -fobjc-arc -fblocks -DFSP_TESTING -framework Foundation \
+            patches/shared_container/FSPSharedContainer.m \
+            patches/shared_container/PolicyTests.m -o output/policy-tests
+          output/policy-tests
+      - name: Build arm64 iOS shared-container runtime
+        run: |
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          xcrun --sdk iphoneos clang -arch arm64 -isysroot "$SDK" \
+            -miphoneos-version-min=15.0 -fobjc-arc -fblocks -fapplication-extension \
+            -dynamiclib -Wl,-install_name,@rpath/FSPSharedContainer.dylib \
+            -framework Foundation -framework Security \
+            patches/shared_container/FSPSharedContainer.m -o output/FSPSharedContainer.dylib
+          codesign --force --sign - output/FSPSharedContainer.dylib
+          codesign --verify --strict output/FSPSharedContainer.dylib
+          xcrun otool -L output/FSPSharedContainer.dylib
+          shasum -a 256 output/FSPSharedContainer.dylib
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-shared-container-runtime
+          path: output/FSPSharedContainer.dylib
+          if-no-files-found: error
+      - name: Retain only our compiled runtime for private packaging
+        run: |
+          set -euo pipefail
+          mkdir -p compiled
+          base64 -i output/FSPSharedContainer.dylib | tr -d '\n' > compiled/shared-container-b64.b64
+          shasum -a 256 output/FSPSharedContainer.dylib > compiled/shared-container-b64.sha256
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add compiled/shared-container-b64.b64 compiled/shared-container-b64.sha256
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'build: retain tested shared-container b64 runtime [skip ci]'
+          git pull --rebase origin main
+          git push origin HEAD:main
