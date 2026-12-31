@@ -43,7 +43,10 @@ static id FSPActualGroupEntitlement(void) {
 }
 
 static NSURL *(*FSPOriginalContainer)(id, SEL, NSString *);
-static id (*FSPOriginalSuite)(id, SEL, NSString *);
+// Preserve init-family ownership when installing a C function as its IMP.
+typedef id (*FSPInitSuiteIMP)(id __attribute__((ns_consumed)), SEL, NSString *)
+    __attribute__((ns_returns_retained));
+static FSPInitSuiteIMP FSPOriginalSuite;
 
 static NSString *FSPMappedGroup(NSFileManager *manager) {
     static NSString *selected;
@@ -65,7 +68,9 @@ static NSURL *FSPContainer(id manager, SEL selector, NSString *group) {
     return FSPOriginalContainer(manager, selector, mapped ?: group);
 }
 
-static id FSPSuite(id defaults, SEL selector, NSString *suite) {
+static id FSPSuite(id __attribute__((ns_consumed)) defaults, SEL selector, NSString *suite)
+    __attribute__((ns_returns_retained));
+static id FSPSuite(id __attribute__((ns_consumed)) defaults, SEL selector, NSString *suite) {
     if ([suite isEqualToString:FSPOriginalGroup]) {
         NSString *mapped = FSPMappedGroup(NSFileManager.defaultManager);
         if (mapped) suite = mapped;
