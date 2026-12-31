@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased private test candidate: original 1.5.3 (64) - 2026-12-30
+
+- Added `patches/shared_container/FSPSharedContainer.m`: resolve the original shared-container request from the running process's actual signed App Groups, not an extension-local provisioning file; keep an accessible original group and require an OS-returned URL for every fallback. Apply the same mapping to the original shared UserDefaults suite.
+- Added deterministic selection/error policy tests and a dynamically loaded Foundation hook/initializer-lifetime smoke test. The macOS/iOS compilation workflow is `shared-container-build.yml`; its result must pass before packaging this runtime.
+- Added a hash-pinned private b63-to-b64 packager. It injects our runtime into the original app, Share, widget and iMessage executables while checking unchanged code/data sections, function addresses, existing libraries, original entitlement blobs and b63 UI runtime. Package and extension version/build become 1.5.3 (64).
+- The app and extensions still require full re-signing with a common provisioned App Group. This cannot grant permissions removed by a signer. No proprietary IPA or signing material is published in this repository.
+- **Not a stable release or device-verified fix:** real Share Sheet/import behavior is unverified. False Update badges and background-refresh completion remain unresolved. The existing stable feed is not changed by these source commits.
+
 ## Unreleased: native checkpointed background-refresh engine - 2026-11-11
 
 - Added `CheckpointedBackgroundRefresh.swift` in the native core library: deadline-bounded, resumable source batches (default 8 sources / 18 s), atomic progress checkpoints, failure rotation, source-set reconciliation, and distinct partial/full completion state.
